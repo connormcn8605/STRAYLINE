@@ -127,7 +127,6 @@ Client (StarterPlayerScripts.Client)          Server (ServerScriptService.Server
 | B11 | Trader buy into a full stash can deliver part of a stack (charged pro-rata) | Low | See `Trader.luau` |
 | B12 | `Player:LoadCharacter` is flagged deprecated in the newest API dump | Info | Wrapped in `Sessions.respawn` so switching to `LoadCharacterAsync` is one line |
 | B13 | Viewmodel paws and third-person weapon carry are placeholders; no animations | Medium | Needs an animation set |
-| B14 | Selene's Roblox std couldn't be generated in the authoring sandbox | Info | CI generates it normally |
 
 ---
 
@@ -177,7 +176,7 @@ Newest first. One entry per merged PR or work session.
 ### 2026-12-13 — Claude — initial vertical slice (`dev/vertical-slice`)
 - Scaffolded the Rojo project, toolchain pins and CI.
 - Built every system in section 3 marked *Done*: ~11.6k lines of strict Luau across 52 source files, plus a 500-line test harness.
-- Verified offline: all files compile; luau-lsp strict typecheck against the Roblox definitions is clean apart from B12; StyLua clean; 39/39 unit tests pass; `rojo build` succeeds.
+- Verified: all files compile; luau-lsp strict typecheck against the Roblox definitions is clean apart from B12; GitHub Actions CI is green (StyLua clean, Selene 0 errors / 0 warnings, 39/39 unit tests, `rojo build` succeeds).
 - **Not yet verified in Studio** (B1). Suggested next step: P1-1, then pick tasks from section 5.
 
 ---
