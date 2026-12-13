@@ -48,6 +48,11 @@ local function installStarterCharacter()
 	end
 	local ok, err = pcall(function()
 		local rig = CharacterBuilder.newRig("StarterCharacter")
+		-- Roblox adds its default Animate script on spawn; avoid running two
+		local animate = rig:FindFirstChild("Animate")
+		if animate then
+			animate:Destroy()
+		end
 		local humanoid = rig:FindFirstChildOfClass("Humanoid")
 		if humanoid then
 			humanoid.UseJumpPower = false
