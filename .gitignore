@@ -1,0 +1,23 @@
+# Roblox build artifacts
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+build/
+
+# Wally
+Packages/
+ServerPackages/
+DevPackages/
+wally.lock
+
+# Toolchain / editor
+sourcemap.json
+roblox.d.luau
+globalTypes.d.luau
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

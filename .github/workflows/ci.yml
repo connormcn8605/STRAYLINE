@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain (rojo, selene, stylua)
+        uses: CompeyDev/setup-rokit@v0.1.2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Luau CLI
+        run: |
+          curl -sSL -o luau.zip https://github.com/luau-lang/luau/releases/latest/download/luau-ubuntu.zip
+          unzip -q luau.zip -d "$HOME/luau"
+          echo "$HOME/luau" >> "$GITHUB_PATH"
+
+      - name: Check formatting
+        run: stylua --check src tests scripts
+
+      - name: Lint
+        run: selene src tests
+
+      - name: Unit tests (pure modules)
+        run: luau scripts/run-tests.luau
+
+      - name: Build place file
+        run: rojo build default.project.json -o build/STRAYLINE.rbxlx

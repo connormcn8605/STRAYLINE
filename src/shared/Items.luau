@@ -1,0 +1,877 @@
+--!strict
+-- Item catalogue. Pure data + lookups, no Roblox globals (loaded by the CLI tests).
+-- Add an item: append a def below. Sizes are in grid cells, weight in kg,
+-- value in scrip. All brands and models are fictional.
+
+export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary"
+export type Category =
+	"Weapon"
+	| "Ammo"
+	| "Armor"
+	| "Helmet"
+	| "Backpack"
+	| "Medical"
+	| "Food"
+	| "Drink"
+	| "Valuable"
+	| "Electronics"
+	| "Material"
+	| "Junk"
+	| "Collectible"
+
+export type WeaponStats = {
+	damage: number,
+	rpm: number,
+	mag: number,
+	ammo: string, -- ammo item id
+	range: number, -- studs
+	spread: number, -- degrees, hip fire
+	recoil: number, -- degrees of camera kick per shot
+	auto: boolean,
+	pellets: number?,
+	reload: number, -- seconds
+	falloff: number, -- damage multiplier at max range
+}
+
+export type UseEffect = {
+	time: number, -- seconds to use
+	heal: number?,
+	hunger: number?,
+	hydration: number?,
+	stopBleed: boolean?,
+	fixFracture: boolean?,
+}
+
+export type ItemDef = {
+	id: string,
+	name: string,
+	short: string, -- label drawn on the grid tile
+	desc: string,
+	w: number,
+	h: number,
+	weight: number,
+	value: number,
+	rarity: Rarity,
+	category: Category,
+	stack: number?, -- max stack size; nil = 1
+	slot: string?, -- equipment slot this can go in
+	tint: string?, -- hex colour for the tile/world model
+	weapon: WeaponStats?,
+	protection: number?, -- armor/helmet damage reduction 0..1
+	grid: { w: number, h: number }?, -- backpack capacity
+	use: UseEffect?,
+}
+
+local RARITY_COLORS: { [Rarity]: string } = {
+	Common = "#5b5d58",
+	Uncommon = "#55663f",
+	Rare = "#3f566b",
+	Epic = "#5d4466",
+	Legendary = "#7a5a26",
+}
+
+local defs: { ItemDef } = {
+	-- Weapons -------------------------------------------------------------
+	{
+		id = "pistol_pm9",
+		name = "Volkov PM-9 Pistol",
+		short = "PM-9",
+		desc = "Compact service pistol from the old regional militia armoury. Reliable, unremarkable.",
+		w = 2,
+		h = 1,
+		weight = 0.8,
+		value = 9000,
+		rarity = "Common",
+		category = "Weapon",
+		slot = "weapon",
+		tint = "#2f3133",
+		weapon = {
+			damage = 26,
+			rpm = 320,
+			mag = 8,
+			ammo = "ammo_9x18",
+			range = 180,
+			spread = 1.6,
+			recoil = 1.4,
+			auto = false,
+			reload = 1.8,
+			falloff = 0.6,
+		},
+	},
+	{
+		id = "smg_kestrel",
+		name = "KDR-20 'Kestrel' SMG",
+		short = "KDR-20",
+		desc = "Stamped-steel machine pistol. Eats ammunition, forgives bad aim.",
+		w = 3,
+		h = 1,
+		weight = 1.6,
+		value = 21000,
+		rarity = "Uncommon",
+		category = "Weapon",
+		slot = "weapon",
+		tint = "#34362f",
+		weapon = {
+			damage = 20,
+			rpm = 760,
+			mag = 20,
+			ammo = "ammo_9x18",
+			range = 200,
+			spread = 2.4,
+			recoil = 0.9,
+			auto = true,
+			reload = 2.3,
+			falloff = 0.55,
+		},
+	},
+	{
+		id = "rifle_vsk74",
+		name = "VSK-74 Assault Rifle",
+		short = "VSK-74",
+		desc = "Folding-stock rifle issued to VOSTOK patrols before the evacuation.",
+		w = 4,
+		h = 2,
+		weight = 3.4,
+		value = 48000,
+		rarity = "Rare",
+		category = "Weapon",
+		slot = "weapon",
+		tint = "#3a3328",
+		weapon = {
+			damage = 36,
+			rpm = 600,
+			mag = 30,
+			ammo = "ammo_545",
+			range = 420,
+			spread = 1.8,
+			recoil = 1.2,
+			auto = true,
+			reload = 2.6,
+			falloff = 0.75,
+		},
+	},
+	{
+		id = "shotgun_tz12",
+		name = "TZ-12 Pump Shotgun",
+		short = "TZ-12",
+		desc = "Farm gun. Devastating inside apartment corridors, useless across a freight yard.",
+		w = 4,
+		h = 1,
+		weight = 3.1,
+		value = 26000,
+		rarity = "Uncommon",
+		category = "Weapon",
+		slot = "weapon",
+		tint = "#4a3a2a",
+		weapon = {
+			damage = 13,
+			pellets = 8,
+			rpm = 70,
+			mag = 5,
+			ammo = "ammo_12g",
+			range = 110,
+			spread = 4.5,
+			recoil = 3.2,
+			auto = false,
+			reload = 3.4,
+			falloff = 0.3,
+		},
+	},
+	{
+		id = "rifle_m91",
+		name = "Model 91 Bolt Rifle",
+		short = "M91",
+		desc = "A century-old bolt action that still outranges everything else in Vyransk.",
+		w = 5,
+		h = 1,
+		weight = 4.0,
+		value = 34000,
+		rarity = "Rare",
+		category = "Weapon",
+		slot = "weapon",
+		tint = "#4b3b26",
+		weapon = {
+			damage = 82,
+			rpm = 45,
+			mag = 5,
+			ammo = "ammo_762r",
+			range = 700,
+			spread = 0.4,
+			recoil = 4.0,
+			auto = false,
+			reload = 3.8,
+			falloff = 0.9,
+		},
+	},
+
+	-- Ammo ----------------------------------------------------------------
+	{
+		id = "ammo_9x18",
+		name = "9x18mm Rounds",
+		short = "9x18",
+		desc = "Pistol cartridges, loose in a paper box.",
+		w = 1,
+		h = 1,
+		weight = 0.01,
+		value = 40,
+		rarity = "Common",
+		category = "Ammo",
+		stack = 50,
+		tint = "#6b5a33",
+	},
+	{
+		id = "ammo_545",
+		name = "5.45x39mm Rounds",
+		short = "5.45",
+		desc = "Intermediate rifle cartridges.",
+		w = 1,
+		h = 1,
+		weight = 0.011,
+		value = 110,
+		rarity = "Uncommon",
+		category = "Ammo",
+		stack = 60,
+		tint = "#5c5a3a",
+	},
+	{
+		id = "ammo_12g",
+		name = "12ga Buckshot",
+		short = "12ga",
+		desc = "Red plastic hulls. Eight pellets each.",
+		w = 1,
+		h = 1,
+		weight = 0.04,
+		value = 90,
+		rarity = "Common",
+		category = "Ammo",
+		stack = 20,
+		tint = "#6b2f28",
+	},
+	{
+		id = "ammo_762r",
+		name = "7.62x54R Rounds",
+		short = "7.62R",
+		desc = "Full-power rimmed rifle cartridges.",
+		w = 1,
+		h = 1,
+		weight = 0.022,
+		value = 260,
+		rarity = "Rare",
+		category = "Ammo",
+		stack = 30,
+		tint = "#5a4b2e",
+	},
+
+	-- Armor / helmets -------------------------------------------------------
+	{
+		id = "armor_workvest",
+		name = "Padded Work Vest",
+		short = "VEST",
+		desc = "Quilted factory vest with a steel insert sewn in. Better than nothing.",
+		w = 3,
+		h = 3,
+		weight = 3.5,
+		value = 12000,
+		rarity = "Common",
+		category = "Armor",
+		slot = "armor",
+		tint = "#4a4c3c",
+		protection = 0.18,
+	},
+	{
+		id = "armor_plated",
+		name = "Plated Assault Vest",
+		short = "PLATE",
+		desc = "VOSTOK-issue ceramic plate carrier. Heavy and worth every gram.",
+		w = 3,
+		h = 3,
+		weight = 8.5,
+		value = 52000,
+		rarity = "Rare",
+		category = "Armor",
+		slot = "armor",
+		tint = "#3e4536",
+		protection = 0.4,
+	},
+	{
+		id = "helmet_steel",
+		name = "Steel Helmet",
+		short = "HELM",
+		desc = "Dented pot helmet, cut at the sides to fit tall ears.",
+		w = 2,
+		h = 2,
+		weight = 1.3,
+		value = 9500,
+		rarity = "Common",
+		category = "Helmet",
+		slot = "helmet",
+		tint = "#3f4438",
+		protection = 0.3,
+	},
+
+	-- Backpacks -------------------------------------------------------------
+	{
+		id = "bp_duffel",
+		name = "Canvas Duffel",
+		short = "DUFFEL",
+		desc = "Shoulder bag that smells like engine oil.",
+		w = 3,
+		h = 3,
+		weight = 0.9,
+		value = 7000,
+		rarity = "Common",
+		category = "Backpack",
+		slot = "backpack",
+		tint = "#5b5440",
+		grid = { w = 4, h = 4 },
+	},
+	{
+		id = "bp_rucksack",
+		name = "Hunting Rucksack",
+		short = "RUCK",
+		desc = "Frame pack with a tail slot stitched into the hip belt.",
+		w = 4,
+		h = 4,
+		weight = 1.6,
+		value = 19000,
+		rarity = "Uncommon",
+		category = "Backpack",
+		slot = "backpack",
+		tint = "#4c5236",
+		grid = { w = 5, h = 6 },
+	},
+	{
+		id = "bp_tactical",
+		name = "Raid Pack 40",
+		short = "RAID40",
+		desc = "Big modular pack. Makes you a target and lets you carry the target home.",
+		w = 5,
+		h = 5,
+		weight = 2.4,
+		value = 42000,
+		rarity = "Rare",
+		category = "Backpack",
+		slot = "backpack",
+		tint = "#3b3f33",
+		grid = { w = 6, h = 7 },
+	},
+
+	-- Medical ---------------------------------------------------------------
+	{
+		id = "med_bandage",
+		name = "Gauze Bandage",
+		short = "GAUZE",
+		desc = "Stops bleeding. Wrap tightly.",
+		w = 1,
+		h = 1,
+		weight = 0.05,
+		value = 1800,
+		rarity = "Common",
+		category = "Medical",
+		tint = "#8a8676",
+		use = { time = 3, stopBleed = true, heal = 4 },
+	},
+	{
+		id = "med_splint",
+		name = "Aluminium Splint",
+		short = "SPLINT",
+		desc = "Sets a fractured limb well enough to run on.",
+		w = 1,
+		h = 1,
+		weight = 0.15,
+		value = 3200,
+		rarity = "Common",
+		category = "Medical",
+		tint = "#7c7f82",
+		use = { time = 5, fixFracture = true },
+	},
+	{
+		id = "med_fieldkit",
+		name = "Salvo Field Kit",
+		short = "SALVO",
+		desc = "Orange tin of antiseptic, dressings and a stim. Restores health.",
+		w = 1,
+		h = 1,
+		weight = 0.3,
+		value = 8500,
+		rarity = "Uncommon",
+		category = "Medical",
+		tint = "#8a4b26",
+		use = { time = 4, heal = 40, stopBleed = true },
+	},
+	{
+		id = "med_surgical",
+		name = "Surgical Roll",
+		short = "SURG",
+		desc = "Clamps, sutures and a bone saw. Fixes nearly anything, slowly.",
+		w = 2,
+		h = 1,
+		weight = 0.9,
+		value = 26000,
+		rarity = "Rare",
+		category = "Medical",
+		tint = "#5e6a6e",
+		use = { time = 10, heal = 70, stopBleed = true, fixFracture = true },
+	},
+	{
+		id = "med_painkillers",
+		name = "Painkiller Blister",
+		short = "PILLS",
+		desc = "Half the foil is already empty.",
+		w = 1,
+		h = 1,
+		weight = 0.02,
+		value = 2400,
+		rarity = "Common",
+		category = "Medical",
+		tint = "#6d7a80",
+		use = { time = 2, heal = 12 },
+	},
+
+	-- Food & drink ---------------------------------------------------------
+	{
+		id = "food_stew",
+		name = "Stewed Meat Can",
+		short = "STEW",
+		desc = "Army ration tin. The label lists a species you'd rather not read.",
+		w = 1,
+		h = 1,
+		weight = 0.35,
+		value = 2600,
+		rarity = "Common",
+		category = "Food",
+		tint = "#6d5b3f",
+		use = { time = 4, hunger = 40, hydration = -5 },
+	},
+	{
+		id = "food_sprats",
+		name = "Canned Sprats",
+		short = "SPRATS",
+		desc = "Smoked fish in oil. A raccoon's idea of a banquet.",
+		w = 1,
+		h = 1,
+		weight = 0.2,
+		value = 1700,
+		rarity = "Common",
+		category = "Food",
+		tint = "#7a6a3a",
+		use = { time = 3, hunger = 28 },
+	},
+	{
+		id = "food_crackers",
+		name = "Army Crackers",
+		short = "CRACK",
+		desc = "Dry enough to wick moisture out of the air.",
+		w = 1,
+		h = 1,
+		weight = 0.1,
+		value = 900,
+		rarity = "Common",
+		category = "Food",
+		tint = "#8a7a52",
+		use = { time = 2, hunger = 16, hydration = -6 },
+	},
+	{
+		id = "drink_water",
+		name = "Water Bottle",
+		short = "WATER",
+		desc = "Sealed. Probably.",
+		w = 1,
+		h = 2,
+		weight = 0.6,
+		value = 2200,
+		rarity = "Common",
+		category = "Drink",
+		tint = "#4a6670",
+		use = { time = 3, hydration = 45 },
+	},
+	{
+		id = "drink_kvass",
+		name = "Kvass Bottle",
+		short = "KVASS",
+		desc = "Fermented bread drink, still fizzing after all this time.",
+		w = 1,
+		h = 2,
+		weight = 0.6,
+		value = 2000,
+		rarity = "Common",
+		category = "Drink",
+		tint = "#5a3e24",
+		use = { time = 3, hydration = 32, hunger = 6 },
+	},
+	{
+		id = "drink_tea",
+		name = "Thermos of Tea",
+		short = "TEA",
+		desc = "Still warm. Someone filled this the morning everyone left.",
+		w = 1,
+		h = 2,
+		weight = 0.9,
+		value = 3400,
+		rarity = "Uncommon",
+		category = "Drink",
+		tint = "#465a3e",
+		use = { time = 4, hydration = 38, heal = 6 },
+	},
+
+	-- Valuables & collectibles ---------------------------------------------
+	{
+		id = "val_watch",
+		name = "Pocket Watch",
+		short = "WATCH",
+		desc = "Engraved 'For 30 years at Kombinat No. 4'. Stopped at 06:12.",
+		w = 1,
+		h = 1,
+		weight = 0.1,
+		value = 9500,
+		rarity = "Uncommon",
+		category = "Valuable",
+		tint = "#8a7440",
+	},
+	{
+		id = "val_chain",
+		name = "Gold Chain",
+		short = "CHAIN",
+		desc = "Heavy links. Traders bite it to check.",
+		w = 1,
+		h = 1,
+		weight = 0.05,
+		value = 15000,
+		rarity = "Rare",
+		category = "Valuable",
+		tint = "#9a7d2e",
+	},
+	{
+		id = "val_medal",
+		name = "Labour Medal",
+		short = "MEDAL",
+		desc = "Bronze star on a faded ribbon.",
+		w = 1,
+		h = 1,
+		weight = 0.05,
+		value = 4200,
+		rarity = "Common",
+		category = "Valuable",
+		tint = "#7a5a32",
+	},
+	{
+		id = "val_musicbox",
+		name = "Lacquered Music Box",
+		short = "MUSIC",
+		desc = "Plays four bars of a lullaby, then stops. Collectors pay well.",
+		w = 2,
+		h = 2,
+		weight = 0.8,
+		value = 24000,
+		rarity = "Epic",
+		category = "Valuable",
+		tint = "#6a2c26",
+	},
+	{
+		id = "col_photo",
+		name = "Old Photograph",
+		short = "PHOTO",
+		desc = "A family of wolves outside block 14. Can be hung in your hideout.",
+		w = 1,
+		h = 1,
+		weight = 0.01,
+		value = 800,
+		rarity = "Common",
+		category = "Collectible",
+		tint = "#7d776a",
+	},
+	{
+		id = "col_film",
+		name = "Exposed Film Roll",
+		short = "FILM",
+		desc = "Undeveloped. Whatever is on it, someone wanted it hidden.",
+		w = 1,
+		h = 1,
+		weight = 0.03,
+		value = 6500,
+		rarity = "Uncommon",
+		category = "Collectible",
+		tint = "#2e2e2e",
+	},
+
+	-- Electronics -------------------------------------------------------------
+	{
+		id = "el_capacitor",
+		name = "Capacitor Bank",
+		short = "CAPS",
+		desc = "Salvaged from a transformer cabinet.",
+		w = 1,
+		h = 1,
+		weight = 0.3,
+		value = 3600,
+		rarity = "Common",
+		category = "Electronics",
+		tint = "#3f5560",
+	},
+	{
+		id = "el_relay",
+		name = "Relay Switch",
+		short = "RELAY",
+		desc = "Industrial relay, contacts still clean.",
+		w = 1,
+		h = 1,
+		weight = 0.2,
+		value = 2600,
+		rarity = "Common",
+		category = "Electronics",
+		tint = "#44505a",
+	},
+	{
+		id = "el_wire",
+		name = "Copper Wire Spool",
+		short = "WIRE",
+		desc = "Stripped from the walls of the admin block.",
+		w = 1,
+		h = 1,
+		weight = 0.7,
+		value = 3100,
+		rarity = "Common",
+		category = "Electronics",
+		tint = "#8a5332",
+	},
+	{
+		id = "el_board",
+		name = "VRN-7 Logic Board",
+		short = "VRN-7",
+		desc = "Process-control board from the Kombinat's automation line. Traders fight over these.",
+		w = 2,
+		h = 1,
+		weight = 0.4,
+		value = 19000,
+		rarity = "Rare",
+		category = "Electronics",
+		tint = "#2f4a38",
+	},
+	{
+		id = "el_radio",
+		name = "Field Radio",
+		short = "RADIO",
+		desc = "Crackles with a numbers station on 4.625 MHz.",
+		w = 2,
+		h = 2,
+		weight = 2.2,
+		value = 12500,
+		rarity = "Uncommon",
+		category = "Electronics",
+		tint = "#3e4232",
+	},
+	{
+		id = "el_battery",
+		name = "Truck Battery",
+		short = "BATT",
+		desc = "Heavy, acidic, and in demand for every generator in the zone.",
+		w = 2,
+		h = 2,
+		weight = 14,
+		value = 8000,
+		rarity = "Common",
+		category = "Electronics",
+		tint = "#2e3236",
+	},
+	{
+		id = "el_helixdrive",
+		name = "HELIX Data Drive",
+		short = "HELIX",
+		desc = "Encrypted drive stamped with a double-spiral logo. Somebody will kill for this.",
+		w = 1,
+		h = 1,
+		weight = 0.1,
+		value = 48000,
+		rarity = "Legendary",
+		category = "Electronics",
+		tint = "#2a4f5a",
+	},
+
+	-- Materials & junk ------------------------------------------------------
+	{
+		id = "mat_bolts",
+		name = "Rusted Bolts",
+		short = "BOLTS",
+		desc = "A handful of M12 bolts. Somebody's workshop needs them.",
+		w = 1,
+		h = 1,
+		weight = 0.4,
+		value = 700,
+		rarity = "Common",
+		category = "Material",
+		tint = "#6a4a32",
+	},
+	{
+		id = "mat_tape",
+		name = "Duct Tape",
+		short = "TAPE",
+		desc = "Holds the zone together.",
+		w = 1,
+		h = 1,
+		weight = 0.2,
+		value = 1500,
+		rarity = "Common",
+		category = "Material",
+		tint = "#5d6062",
+	},
+	{
+		id = "mat_pipe",
+		name = "Steel Pipe",
+		short = "PIPE",
+		desc = "Workshop stock. Heavy.",
+		w = 1,
+		h = 3,
+		weight = 3.2,
+		value = 1600,
+		rarity = "Common",
+		category = "Material",
+		tint = "#55585a",
+	},
+	{
+		id = "mat_fuel",
+		name = "Fuel Canister",
+		short = "FUEL",
+		desc = "Twenty litres of diesel. Generators run on this.",
+		w = 2,
+		h = 3,
+		weight = 18,
+		value = 11000,
+		rarity = "Uncommon",
+		category = "Material",
+		tint = "#4f5a2e",
+	},
+	{
+		id = "mat_powder",
+		name = "Gunpowder Tin",
+		short = "POWDER",
+		desc = "Hunting powder. Keep away from flickering lights.",
+		w = 1,
+		h = 1,
+		weight = 0.5,
+		value = 4400,
+		rarity = "Uncommon",
+		category = "Material",
+		tint = "#3e3a30",
+	},
+	{
+		id = "mat_blanket",
+		name = "Wool Blanket",
+		short = "BLANKET",
+		desc = "Moth-eaten but warm.",
+		w = 2,
+		h = 2,
+		weight = 1.4,
+		value = 1900,
+		rarity = "Common",
+		category = "Material",
+		tint = "#5a4a40",
+	},
+	{
+		id = "junk_cigs",
+		name = "Cigarette Pack",
+		short = "CIGS",
+		desc = "Currency before scrip, currency after it.",
+		w = 1,
+		h = 1,
+		weight = 0.03,
+		value = 650,
+		rarity = "Common",
+		category = "Junk",
+		tint = "#6e5e48",
+	},
+	{
+		id = "junk_matches",
+		name = "Matchbox",
+		short = "MATCH",
+		desc = "Half full.",
+		w = 1,
+		h = 1,
+		weight = 0.02,
+		value = 300,
+		rarity = "Common",
+		category = "Junk",
+		tint = "#6a3e2a",
+	},
+	{
+		id = "junk_lighter",
+		name = "Brass Lighter",
+		short = "LIGHT",
+		desc = "Engraved paw print on the lid.",
+		w = 1,
+		h = 1,
+		weight = 0.05,
+		value = 2100,
+		rarity = "Uncommon",
+		category = "Junk",
+		tint = "#80683a",
+	},
+	{
+		id = "junk_collartag",
+		name = "Collar Tag",
+		short = "TAG",
+		desc = "Stamped steel name tag. Someone, somewhere, is still looking for them.",
+		w = 1,
+		h = 1,
+		weight = 0.02,
+		value = 1200,
+		rarity = "Common",
+		category = "Junk",
+		tint = "#6a6c66",
+	},
+}
+
+local byId: { [string]: ItemDef } = {}
+for _, def in defs do
+	assert(byId[def.id] == nil, "duplicate item id " .. def.id)
+	byId[def.id] = def
+end
+
+local Items = {}
+
+Items.list = defs
+Items.RARITY_COLORS = RARITY_COLORS
+
+function Items.get(id: string): ItemDef?
+	return byId[id]
+end
+
+function Items.exists(id: unknown): boolean
+	return typeof(id) == "string" and byId[id] ~= nil
+end
+
+function Items.maxStack(id: string): number
+	local def = byId[id]
+	return if def and def.stack then def.stack else 1
+end
+
+-- Footprint of an item instance, accounting for rotation.
+function Items.footprint(id: string, rotated: boolean): (number, number)
+	local def = byId[id]
+	if not def then
+		return 1, 1
+	end
+	if rotated then
+		return def.h, def.w
+	end
+	return def.w, def.h
+end
+
+function Items.weightOf(id: string, n: number): number
+	local def = byId[id]
+	return if def then def.weight * n else 0
+end
+
+-- Base value of a stack, scaled by durability for weapons/armor.
+function Items.valueOf(id: string, n: number, durability: number?): number
+	local def = byId[id]
+	if not def then
+		return 0
+	end
+	local cond = if durability then math.clamp(durability / 100, 0.25, 1) else 1
+	if def.stack then
+		return math.floor(def.value * n)
+	end
+	return math.floor(def.value * cond)
+end
+
+return Items

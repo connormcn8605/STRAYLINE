@@ -1,0 +1,13 @@
+[package]
+name = "connormcn8605/strayline"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+
+# No packages yet: every system in the vertical slice is self-contained.
+# Candidates once the slice is stable:
+[dependencies]
+# Trove = "sleitnick/trove@1"
+
+[server-dependencies]
+# ProfileStore = "loleris/profilestore@1"

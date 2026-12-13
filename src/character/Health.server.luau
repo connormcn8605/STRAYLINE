@@ -1,0 +1,4 @@
+--!strict
+-- Intentionally empty: replaces Roblox's default "Health" regeneration script.
+-- Health recovery is handled by the server Survival system (hideout regen,
+-- medical items) so wounds matter during an expedition.

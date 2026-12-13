@@ -1,0 +1,87 @@
+--!strict
+-- Applies each player's saved appearance and equipment visuals to their
+-- character, and handles customization requests from the hideout mirror.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage.Shared
+local Config = require(Shared.Config)
+local Net = require(Shared.Net)
+local Species = require(Shared.Species)
+
+local Server = script.Parent.Parent
+local CharacterBuilder = require(Server.World.CharacterBuilder)
+local Sessions = require(Server.Lib.Sessions)
+local PlayerData = require(script.Parent.PlayerData)
+
+local Characters = {}
+Characters.priority = 20
+
+local pendingAppearance: { [Player]: boolean } = {}
+
+function Characters.refreshGear(player: Player)
+	local profile = PlayerData.get(player)
+	local character = player.Character
+	if profile and character then
+		CharacterBuilder.applyGear(character, Sessions.activeGear(player, profile))
+	end
+end
+
+function Characters.refreshAll(player: Player)
+	local profile = PlayerData.get(player)
+	local character = player.Character
+	if profile and character then
+		CharacterBuilder.apply(character, profile.appearance)
+		CharacterBuilder.applyGear(character, Sessions.activeGear(player, profile))
+	end
+end
+
+local function onCharacter(player: Player, character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
+	character:WaitForChild("UpperTorso", 10)
+	character:WaitForChild("Head", 10)
+	if not humanoid or character.Parent == nil then
+		return
+	end
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	humanoid.MaxHealth = Config.MAX_HEALTH
+	humanoid.Health = Config.MAX_HEALTH
+	humanoid.BreakJointsOnDeath = false
+	Characters.refreshAll(player)
+end
+
+function Characters.init()
+	PlayerData.Loaded:Connect(function(player)
+		player.CharacterAdded:Connect(function(character)
+			onCharacter(player, character)
+		end)
+		if player.Character then
+			task.spawn(onCharacter, player, player.Character)
+		end
+	end)
+
+	Net.on("SetAppearance", function(player, raw)
+		local session = Sessions.get(player)
+		local profile = PlayerData.get(player)
+		if not session or not profile or session.mode ~= "hideout" then
+			return
+		end
+		local clean = Species.sanitize(raw)
+		if not clean then
+			return
+		end
+		profile.appearance = clean :: any
+		PlayerData.markDirty(player)
+		-- coalesce rapid slider changes into one rebuild per frame
+		if not pendingAppearance[player] then
+			pendingAppearance[player] = true
+			task.defer(function()
+				pendingAppearance[player] = nil
+				Characters.refreshAll(player)
+			end)
+		end
+	end)
+end
+
+return Characters
