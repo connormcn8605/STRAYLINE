@@ -65,7 +65,7 @@ scripts/       run-tests.luau (CLI entry for the tests)
 stylua --check src tests scripts     # formatting
 selene src tests                     # lint
 luau scripts/run-tests.luau          # unit tests (Luau CLI)
-rojo build -o build/STRAYLINE.rbxlx  # project builds
+rojo build -o STRAYLINE.rbxlx  # project builds
 ```
 
 CI runs all four on every push and pull request. In Studio, the **Run unit tests** button in the F8 panel runs the same specs.

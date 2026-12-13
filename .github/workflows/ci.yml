@@ -32,4 +32,4 @@ jobs:
         run: luau scripts/run-tests.luau
 
       - name: Build place file
-        run: rojo build default.project.json -o build/STRAYLINE.rbxlx
+        run: rojo build default.project.json -o STRAYLINE.rbxlx

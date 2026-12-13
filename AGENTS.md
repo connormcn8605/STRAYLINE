@@ -11,5 +11,5 @@ Essentials:
 - New server logic goes in a module under `src/server/Systems/`; new client logic in `src/client/Controllers/` (with `priority`, `init`, `start`). Don't add Scripts or LocalScripts.
 - Persist only through `PlayerData` (mutate the profile, then `markDirty`). Schema changes need a migration.
 - Keep pure modules (`Grid`, `LootRoll`, `Progression`, `Format`, `Items`, `Species`, `TraderCatalog`, `LootTables`) free of Roblox globals.
-- Before pushing: `stylua src tests scripts`, `selene src tests`, `luau scripts/run-tests.luau`, `rojo build -o build/STRAYLINE.rbxlx`.
+- Before pushing: `stylua src tests scripts`, `selene src tests`, `luau scripts/run-tests.luau`, `rojo build -o STRAYLINE.rbxlx`.
 - Add or extend specs in `tests/specs/` for any pure logic you add, and register them in `scripts/run-tests.luau`.

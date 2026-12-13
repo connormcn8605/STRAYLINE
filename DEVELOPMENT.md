@@ -21,7 +21,7 @@ This is the shared working document for everyone building STRAYLINE: currently *
 
 1. Branch from the latest `dev/vertical-slice`.
 2. Keep PRs focused: one system or feature each.
-3. Before pushing, run `stylua src tests scripts`, `selene src tests`, `luau scripts/run-tests.luau` and `rojo build -o build/STRAYLINE.rbxlx`. CI runs the same checks.
+3. Before pushing, run `stylua src tests scripts`, `selene src tests`, `luau scripts/run-tests.luau` and `rojo build -o STRAYLINE.rbxlx`. CI runs the same checks.
 4. In the same PR, update this file: the feature table, the task list and the progress log.
 5. **Claim a task** by putting your name in its *Owner* column (section 5) in your first commit. That way we don't both build the same thing.
 
@@ -189,7 +189,7 @@ rokit install
 stylua src tests scripts && stylua --check src tests scripts
 selene src tests
 luau scripts/run-tests.luau
-rojo build -o build/STRAYLINE.rbxlx
+rojo build -o STRAYLINE.rbxlx
 
 # optional full typecheck (what was used for the initial slice)
 rojo sourcemap -o sourcemap.json
