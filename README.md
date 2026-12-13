@@ -26,7 +26,7 @@ This repository holds the **vertical slice**: one map, the full loop, and the co
    rojo serve
    ```
    Or build a place file instead: `rojo build -o STRAYLINE.rbxlx`.
-3. **In Studio, set Game Settings → Avatar → Avatar Type = R15.** The furry character builder needs R15 rigs.
+3. Characters are forced to R15 at runtime (the animal builder needs R15), so no avatar settings are required.
 4. Optional: Game Settings → Security → *Enable Studio Access to API Services*, so saves persist between play sessions. Without it, the game uses an in-memory store and warns about it in Output.
 5. Press **Play**. You start on the title screen, then spawn in the hideout.
 
