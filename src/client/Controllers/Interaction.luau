@@ -36,7 +36,8 @@ function Interaction.init()
 		if action == "Stash" then
 			Inventory.open()
 		elseif action == "Mirror" then
-			Customization.open()
+			local mirror = prompt.Parent
+			Customization.open(if mirror and mirror:IsA("BasePart") then mirror else nil)
 		elseif action == "Trader" then
 			Trader.open()
 		elseif action == "Deploy" then

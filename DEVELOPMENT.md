@@ -127,6 +127,8 @@ Client (StarterPlayerScripts.Client)          Server (ServerScriptService.Server
 | B11 | Trader buy into a full stash can deliver part of a stack (charged pro-rata) | Low | See `Trader.luau` |
 | B12 | `Player:LoadCharacter` is flagged deprecated in the newest API dump | Info | Wrapped in `Sessions.respawn` so switching to `LoadCharacterAsync` is one line |
 | B13 | Viewmodel paws and third-person weapon carry are placeholders; no animations | Medium | Needs an animation set |
+| B15 | ~~Mirror camera spawned inside the wall behind the mirror~~ | Fixed | Player now steps back and faces the mirror; camera is raycast-clamped, right-drag orbits (`claude/mirror-camera`) |
+| B16 | ~~Player could walk around while on the title screen or at the mirror~~ | Fixed | Movement is frozen while a scripted camera is active |
 
 ---
 
@@ -172,6 +174,11 @@ Put your name in **Owner** when you start a task. IDs are stable; never reuse on
 ## 6. Progress log
 
 Newest first. One entry per merged PR or work session.
+
+### 2026-12-13 — Claude — mirror camera (`claude/mirror-camera`)
+- Playtest report: the mirror camera "bugged out". Cause: the camera was placed 8.5 studs in front of the character, and the character faces the mirror, so it ended up inside the wall. Now the player steps back from the mirror, the camera sits on the mirror side clamped by a raycast, and holding right mouse orbits.
+- Movement is frozen during the title screen and the mirror. The R15 `StarterCharacter` drops its own `Animate` script so only Roblox's default one runs.
+- Note for collaborators: the owner currently tests from a ZIP + `rojo build` (no live sync), so fixes are delivered as a rebuilt `STRAYLINE.rbxlx`.
 
 ### 2026-12-13 — Claude — first Studio boot (`claude/force-r15-rig`)
 - First Studio run: server boots cleanly (11 systems, no script errors) and the title screen and hideout render.

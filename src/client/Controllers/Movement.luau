@@ -135,8 +135,10 @@ function Movement.start()
 		if fracture then
 			speed *= 0.65
 		end
-		hum.WalkSpeed = speed
-		hum.JumpHeight = if stamina >= Config.STAMINA_JUMP_COST
+		local frozen = State.flags.scriptedCamera -- title screen / mirror
+		hum.WalkSpeed = if frozen then 0 else speed
+		hum.JumpHeight = if not frozen
+				and stamina >= Config.STAMINA_JUMP_COST
 				and not State.flags.crouching
 				and overweight < 0.8
 			then 4.4

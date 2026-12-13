@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage.Shared
 local Net = require(Shared.Net)
@@ -28,6 +29,11 @@ local panel: Frame
 local body: ScrollingFrame
 local isOpen = false
 local draft: { [string]: any } = {}
+local yaw = 0 -- camera orbit around the character, radians (0 = mirror side)
+local orbiting = false
+
+local CAMERA_DISTANCE = 6
+local STAND_DISTANCE = 6.5 -- studs between the mirror and where you stand
 
 local function send()
 	Net.send("SetAppearance", draft)
@@ -137,12 +143,39 @@ function Customization.render()
 	swatches(section("CLOTHING", 8, false), "outfit", Species.OUTFIT_PALETTE)
 end
 
-function Customization.open()
+-- Step back from the mirror and face it, so the camera has room to sit
+-- between you and the glass. The client owns its character, so this replicates.
+local function standAtMirror(mirror: BasePart)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	local look = mirror.CFrame.LookVector
+	local normal = Vector3.new(look.X, 0, look.Z)
+	if normal.Magnitude < 0.01 then
+		return
+	end
+	normal = normal.Unit
+	-- the reflective side is the one facing the player
+	if normal:Dot(root.Position - mirror.Position) < 0 then
+		normal = -normal
+	end
+	local stand = Vector3.new(mirror.Position.X, root.Position.Y, mirror.Position.Z) + normal * STAND_DISTANCE
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.CFrame = CFrame.lookAt(stand, stand - normal)
+end
+
+function Customization.open(mirror: BasePart?)
 	local profile = State.profile
 	if isOpen or not profile or State.inRaid() or Root.isMenuOpen() then
 		return
 	end
 	isOpen = true
+	yaw = 0
+	if mirror then
+		standAtMirror(mirror)
+	end
 	draft = table.clone(profile.appearance :: any)
 	panel.Visible = true
 	Root.pushMenu(MENU)
@@ -172,7 +205,7 @@ function Customization.init()
 	Root.addScale(panel)
 	Create.label("MIRROR", 26, { Font = Theme.fontHead, Position = UDim2.fromOffset(20, 14), Parent = panel })
 	Create.label(
-		"Changes are saved as you make them.",
+		"Changes save as you make them. Hold right mouse and drag to turn the camera.",
 		13,
 		{ TextColor3 = Theme.textDim, Position = UDim2.fromOffset(20, 46), Parent = panel }
 	)
@@ -198,6 +231,23 @@ end
 
 function Customization.start()
 	local camera = workspace.CurrentCamera
+	UserInputService.InputBegan:Connect(function(input: InputObject)
+		if isOpen and input.UserInputType == Enum.UserInputType.MouseButton2 then
+			orbiting = true
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.MouseButton2 then
+			orbiting = false
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input: InputObject)
+		if isOpen and orbiting and input.UserInputType == Enum.UserInputType.MouseMovement then
+			yaw -= input.Delta.X * 0.01
+		end
+	end)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
 	RunService:BindToRenderStep("STRAYLINE_Mirror", Enum.RenderPriority.Camera.Value + 3, function()
 		if not isOpen then
 			return
@@ -209,10 +259,19 @@ function Customization.start()
 			return
 		end
 		camera.CameraType = Enum.CameraType.Scriptable
-		camera.FieldOfView = 45
-		local focus = head.Position - Vector3.new(0, 1.1, 0)
-		local eye = (root.CFrame * CFrame.new(-2.2, 1.6, -8.5)).Position
-		camera.CFrame = CFrame.lookAt(eye, focus) * CFrame.new(-1.4, 0, 0)
+		camera.FieldOfView = 50
+		local focus = head.Position - Vector3.new(0, 1.0, 0)
+		local look = root.CFrame.LookVector
+		local forward = Vector3.new(look.X, 0, look.Z)
+		forward = if forward.Magnitude > 0.01 then forward.Unit else Vector3.new(0, 0, -1)
+		local dir = CFrame.Angles(0, yaw, 0):VectorToWorldSpace(forward)
+		local wanted = dir * CAMERA_DISTANCE + Vector3.new(0, 0.5, 0)
+		-- never put the camera inside the mirror, a wall or furniture
+		params.FilterDescendantsInstances = { character, camera }
+		local hit = workspace:Raycast(focus, wanted, params)
+		local eye = if hit then focus + wanted.Unit * math.max(1.5, hit.Distance - 0.6) else focus + wanted
+		-- turn the view slightly left so you stand right of the panel
+		camera.CFrame = CFrame.lookAt(eye, focus) * CFrame.Angles(0, math.rad(14), 0)
 		for _, d in character:GetDescendants() do
 			if d:IsA("BasePart") then
 				d.LocalTransparencyModifier = 0
