@@ -36,13 +36,50 @@ function Characters.refreshAll(player: Player)
 	end
 end
 
+local warnedR6 = false
+
+-- Every player must spawn as R15 (the anthropomorphic builder attaches to
+-- R15 parts). Rather than relying on Game Settings > Avatar, build an R15
+-- StarterCharacter at boot: Roblox spawns everyone from it when present.
+local function installStarterCharacter()
+	local StarterPlayer = game:GetService("StarterPlayer")
+	if StarterPlayer:FindFirstChild("StarterCharacter") then
+		return
+	end
+	local ok, err = pcall(function()
+		local rig = CharacterBuilder.newRig("StarterCharacter")
+		local humanoid = rig:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.UseJumpPower = false
+			humanoid.JumpHeight = 4.4
+			humanoid.WalkSpeed = Config.WALK_SPEED
+		end
+		rig.Parent = StarterPlayer
+	end)
+	if not ok then
+		warn(
+			`[Characters] couldn't build the R15 StarterCharacter ({err}); set Game Settings > Avatar to R15`
+		)
+	end
+end
+
 local function onCharacter(player: Player, character: Model)
 	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
-	character:WaitForChild("UpperTorso", 10)
-	character:WaitForChild("Head", 10)
 	if not humanoid or character.Parent == nil then
 		return
 	end
+	if humanoid.RigType ~= Enum.HumanoidRigType.R15 then
+		if not warnedR6 then
+			warnedR6 = true
+			warn(
+				"[Characters] character spawned as R6; animal features need R15 (Game Settings > Avatar > R15)"
+			)
+		end
+		return
+	end
+	character:WaitForChild("UpperTorso", 10)
+	character:WaitForChild("Head", 10)
+	humanoid.UseJumpPower = false
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	humanoid.MaxHealth = Config.MAX_HEALTH
@@ -52,6 +89,7 @@ local function onCharacter(player: Player, character: Model)
 end
 
 function Characters.init()
+	installStarterCharacter() -- yields briefly; runs before any player is loaded
 	PlayerData.Loaded:Connect(function(player)
 		player.CharacterAdded:Connect(function(character)
 			onCharacter(player, character)

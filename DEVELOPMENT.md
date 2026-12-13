@@ -115,7 +115,7 @@ Client (StarterPlayerScripts.Client)          Server (ServerScriptService.Server
 | # | Issue | Severity | Notes |
 | --- | --- | --- | --- |
 | B1 | Not yet playtested in Studio | High | First task: P1-1 |
-| B2 | Avatar Type must be R15 (Game Settings → Avatar) | Setup | Builder skips R6 rigs. Consider a `StarterCharacter`. |
+| B2 | ~~Players spawned as plain R6 avatars when the place's Avatar Type allowed R6~~ | Fixed | `Characters` now builds an R15 `StarterCharacter` at boot (`claude/force-r15-rig`) |
 | B3 | Crouch only lowers the camera; the hitbox stays full height | Medium | Needs a crouch animation + HipHeight change |
 | B4 | NPCs use direct `MoveTo` and can snag on geometry | Medium | Stuck detection jumps and re-targets. Pathfinding is P1-4. |
 | B5 | Movement speed is client-simulated; no server speed checks | Medium | Server-side displacement sampling is P1-7 |
@@ -172,6 +172,11 @@ Put your name in **Owner** when you start a task. IDs are stable; never reuse on
 ## 6. Progress log
 
 Newest first. One entry per merged PR or work session.
+
+### 2026-12-13 — Claude — first Studio boot (`claude/force-r15-rig`)
+- First Studio run: server boots cleanly (11 systems, no script errors) and the title screen and hideout render.
+- Bug: the owner's avatar spawned as R6, so no animal features were applied (CharacterBuilder needs R15 parts). Fixed by generating an R15 `StarterCharacter` at server boot; R6 rigs now log a clear warning instead of failing silently.
+- Rest of P1-1 (deploy, loot, extract, death) still to walk through.
 
 ### 2026-12-13 — Claude — initial vertical slice (`dev/vertical-slice`)
 - Scaffolded the Rojo project, toolchain pins and CI.
